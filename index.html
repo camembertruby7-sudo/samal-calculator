@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>사말 계산서 — 살까 말까, 결정을 숫자로</title>
+  <meta name="description" content="생활 비용편익 AI 에이전트 — LLM은 질문·해설만, 계산은 결정론적 코드가 합니다. 전기차·가전·통신 요금제를 TCO·NPV·회수기간·감도로 비교합니다.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231D4ED8'/%3E%3Cpath d='M20 16h24v34l-6-4-6 4-6-4-6 4z' fill='%23fff'/%3E%3Cpath d='M26 28h12M26 35h8' stroke='%231D4ED8' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<header class="topbar" id="topbar">
+  <a class="brand" id="brandHome" href="#" aria-label="사말 계산서 홈">
+    <span class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 64 64" width="34" height="34"><rect width="64" height="64" rx="15" fill="#1D4ED8"/><path d="M20 15h24v36l-6-4-6 4-6-4-6 4z" fill="#fff"/><path d="M25 27h14M25 34h10" stroke="#1D4ED8" stroke-width="3.4" stroke-linecap="round"/><circle cx="41" cy="42" r="8" fill="#0E9F6E"/><path d="M37.5 42.2l2.4 2.3 4-4.4" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </span>
+    <span class="brand-text"><strong>사말 계산서</strong><em>살까 말까, 숫자로</em></span>
+  </a>
+
+  <nav class="tpl-tabs" id="tplTabs" aria-label="템플릿 전환"></nav>
+
+  <div class="top-right">
+    <span class="mode-pill demo" id="modePill" title="현재 AI 연결 상태"><i></i><span id="modePillText">데모 모드 · 내장 규칙</span></span>
+    <button class="btn ghost sm" id="btnPrint" title="현재 계산서를 PDF로 인쇄">🖨 계산서 인쇄</button>
+    <button class="btn outline sm" id="btnSettings">⚙ AI 연결</button>
+  </div>
+</header>
+
+<main id="app">
+
+  <!-- ============ 홈 ============ -->
+  <section id="screenHome" class="screen">
+    <div class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="dot"></span> 생활 비용편익 AI 에이전트</div>
+        <h1>살까 말까?<br>결정을 <span class="hl">숫자</span>로 바꿉니다.</h1>
+        <p class="hero-lead">전기차·가전·통신 요금제처럼 큰 지출을 <b>총소유비용(TCO)</b> · <b>순현재가치(NPV)</b> · <b>회수기간</b> · <b>감도 분석</b>으로 따져 줍니다.<br><span class="gold">LLM은 질문과 해설만, 계산은 검증된 코드가 합니다.</span></p>
+
+        <div class="composer card">
+          <label for="sentenceInput">고민을 한 문장으로 적어 보세요</label>
+          <textarea id="sentenceInput" rows="2" placeholder="예) 수원 사는 2인 가구예요. 아반떼를 계속 탈지 전기차로 바꿀지 고민이에요. 하루 40km 출퇴근하고 5년 더 탈 생각이에요."></textarea>
+          <div class="composer-row">
+            <div class="chips" id="exampleChips"></div>
+            <button class="btn primary lg" id="btnStart">질문 3개로 정리하기 <span class="arr">→</span></button>
+          </div>
+        </div>
+
+        <div class="hero-steps">
+          <div class="hs"><span>1</span><div><b>한 문장으로 고민 적기</b><small>템플릿 자동 인식</small></div></div>
+          <div class="hs"><span>2</span><div><b>질문 3개에 답하기</b><small>가정 JSON 구조화</small></div></div>
+          <div class="hs"><span>3</span><div><b>도구 호출로 계산</b><small>calc_tco · npv · payback · sensitivity</small></div></div>
+          <div class="hs"><span>4</span><div><b>AI 해설 + 인용 검증</b><small>숫자 1:1 대조, 환각 차단</small></div></div>
+        </div>
+      </div>
+
+      <div class="hero-side">
+        <div class="side-title">바로 시작할 템플릿 <span>3종</span></div>
+        <div class="tpl-cards" id="tplCards"></div>
+        <div class="side-note">
+          <span class="mini-shield">🛡</span>
+          <div><b>키 없이도 100% 작동</b> — 기본은 내장 데모(규칙) 모드입니다. 설정에서 OpenRouter·Gemini 키를 직접 넣으면 실제 LLM 해설로 바뀝니다. 키는 이 브라우저에만 저장됩니다.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 인터뷰 ============ -->
+  <section id="screenInterview" class="screen hidden">
+    <div class="interview-wrap">
+      <button class="link" id="btnBackHome">← 홈으로</button>
+      <div class="iv-head">
+        <div class="iv-badge" id="ivTplBadge">🚗 전기차 vs 휘발유차</div>
+        <h2>세 가지만 알려 주시면 충분해요</h2>
+        <p>모르는 값은 <b>2026년 참고 기준값</b>으로 채우고, <b>어디서 온 값인지</b> 가정 카드에 표시합니다. 답하지 않아도 기본값으로 계산됩니다.</p>
+        <div class="iv-quote" id="ivQuote"></div>
+      </div>
+      <div class="iv-grid" id="ivQuestions"></div>
+      <div class="iv-foot">
+        <div class="iv-progress" id="ivProgress">0 / 3 답변</div>
+        <button class="btn primary lg" id="btnRunAgent">가정 JSON 만들고 계산 실행 <span class="arr">→</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 워크스페이스 ============ -->
+  <section id="screenWorkspace" class="screen hidden">
+    <div class="ws-head">
+      <div class="ws-title">
+        <span class="pill" id="wsTplPill">🚗 전기차 vs 휘발유차</span>
+        <span class="ws-quote" id="wsQuote"></span>
+      </div>
+      <div class="ws-actions">
+        <button class="btn ghost sm" id="btnReask">← 질문 다시 답하기</button>
+        <button class="btn ghost sm" id="btnNew">새 고민 시작</button>
+      </div>
+    </div>
+
+    <div class="run-banner hidden" id="runBanner">
+      <span class="spinner"></span>
+      <b>에이전트 실행 중</b>
+      <span id="runBannerStep">의도 파악 → 가정 JSON → calc_tco → calc_npv → calc_payback → calc_sensitivity → 해설 → 인용 검증</span>
+    </div>
+
+    <div class="ws-grid" id="wsGrid">
+      <aside class="ws-left">
+        <section class="card assumptions" id="assumptionsPanel">
+          <div class="card-head">
+            <h3>가정 카드 <span class="count" id="assumpCount"></span></h3>
+            <span class="hint">값을 바꾸면 즉시 재계산</span>
+          </div>
+          <div class="variant-tabs hidden" id="variantTabs"></div>
+          <div class="assumption-list" id="assumptionList"></div>
+          <details class="assump-more">
+            <summary>기준값 가정 전체 보기 <span id="assumpMoreCount"></span></summary>
+            <div class="assumption-list" id="assumptionRest"></div>
+          </details>
+          <p class="panel-foot">회색 배지 <b>기준값</b>은 2026년 참고 가정(수정 가능)입니다 · 회계·법률 자문 아님</p>
+        </section>
+      </aside>
+
+      <main class="ws-main">
+        <section class="verdict tone-keep" id="verdictCard">
+          <div class="v-left">
+            <span class="v-kicker" id="verdictKicker">5년 총소유비용(TCO) 기준</span>
+            <div class="v-word" id="verdictWord">말라</div>
+            <div class="v-title" id="verdictTitle"></div>
+            <div class="v-sub" id="verdictSub"></div>
+          </div>
+          <div class="v-right">
+            <div class="v-metrics">
+              <div class="vm"><span>TCO 차이</span><strong id="vmDiff">—</strong><small>A − B</small></div>
+              <div class="vm"><span>NPV</span><strong id="vmNpv">—</strong><small id="vmNpvSub">할인율 5%</small></div>
+              <div class="vm"><span>회수기간</span><strong id="vmPayback">—</strong><small id="vmPaybackSub">운영비 절감 기준</small></div>
+              <div class="vm"><span>B/C 비율</span><strong id="vmBcr">—</strong><small id="vmBcrSub">1 미만 = 편익&lt;투자</small></div>
+            </div>
+            <div class="v-legend">사라 = 전환·구매가 유리 · 말라 = 기존 유지가 유리 · 박빙 = 차이 미미 또는 지표 엇갈림</div>
+          </div>
+        </section>
+
+        <section class="card tco" id="tcoPanel">
+          <div class="card-head">
+            <h3>총소유비용(TCO) 비교</h3>
+            <span class="hint" id="tcoUnitHint">단위: 만 원 · 5년</span>
+          </div>
+          <div class="tco-rows" id="tcoRows"></div>
+          <div class="tco-chart-wrap">
+            <div class="chart-head">
+              <b>누적 순이익 추이</b>
+              <span>A 대비 B의 누적 절감액(잔존가치 포함) — 0 위로 올라가면 B가 유리</span>
+            </div>
+            <div id="tcoChart" class="chart-box"></div>
+          </div>
+        </section>
+
+        <section class="card sens" id="sensitivityPanel">
+          <div class="card-head">
+            <h3>감도 분석 <span class="tag">±20%</span></h3>
+            <span class="hint">가정이 흔들려도 결론이 버티는지 확인</span>
+          </div>
+          <div class="flip-card" id="flipCard"></div>
+          <div class="sens-grid">
+            <div class="tornado-box">
+              <div class="sub-head">토네이도 차트 <span>TCO 차이(만 원) 변동폭 순</span></div>
+              <div id="tornado" class="tornado"></div>
+            </div>
+            <div class="sens-table-box">
+              <div class="sub-head">감도표 <span>−20% / 기준 / +20% → TCO 차이(만 원)</span></div>
+              <div class="table-scroll"><table class="sens-table" id="sensTable"></table></div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <aside class="ws-right">
+        <section class="card ai" id="aiPanel">
+          <div class="card-head">
+            <h3>AI 해설 <span class="verified-badge" id="verifyBadge">✓ 검증 —</span></h3>
+            <span class="pill shield" title="해설의 모든 숫자를 계산 JSON과 1:1 대조합니다">🛡 환각 차단 ON</span>
+          </div>
+          <div class="ai-mode-line" id="aiModeLine">데모 규칙 엔진 · 외부 호출 없음</div>
+          <div class="ai-stale hidden" id="aiStale">가정이 바뀌었습니다. <button class="btn primary xs" id="btnRefreshAI">AI 해설 다시 받기</button></div>
+          <div class="ai-notice hidden" id="aiNotice"></div>
+          <div class="ai-blocks" id="aiBlocks"></div>
+          <div class="claim-source" id="claimSource">수치에 마우스를 올리면 <b>어느 계산에서 왔는지</b> 보여 줍니다.</div>
+          <div class="ai-foot" id="aiFoot"></div>
+        </section>
+
+        <section class="card trace" id="tracePanel">
+          <div class="card-head">
+            <h3>에이전트 실행 트레이스</h3>
+            <span class="hint" id="traceHint">도구 호출 4건 · 검증 1건</span>
+          </div>
+          <ol class="trace-list" id="traceList"></ol>
+        </section>
+
+        <section class="card json" id="jsonPanel">
+          <div class="card-head">
+            <h3>가정 JSON · 계산 결과</h3>
+            <div class="json-tabs" id="jsonTabs">
+              <button data-j="assump" class="on">가정 JSON</button>
+              <button data-j="calc">계산 JSON</button>
+            </div>
+          </div>
+          <pre id="jsonView" class="json-view"></pre>
+        </section>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<!-- ============ 설정 모달 ============ -->
+<div class="modal-backdrop hidden" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <div class="modal card">
+    <div class="modal-head">
+      <h3 id="settingsTitle">⚙ AI 연결 설정</h3>
+      <button class="icon-btn" id="btnCloseSettings" aria-label="닫기">✕</button>
+    </div>
+    <p class="modal-lead">기본은 <b>데모 모드</b>입니다. 키 없이도 질문·계산·검증·해설이 모두 작동합니다. 실제 LLM 해설을 쓰려면 아래에서 제공자를 고르고 <b>본인의 API 키</b>를 입력하세요.</p>
+
+    <div class="mode-cards">
+      <label class="mode-card"><input type="radio" name="aiMode" value="demo"><div><b>데모 모드 <span class="tag">기본</span></b><small>내장 규칙 엔진 · 외부 전송 없음 · 키 불필요</small></div></label>
+      <label class="mode-card"><input type="radio" name="aiMode" value="openrouter"><div><b>OpenRouter</b><small>여러 LLM을 하나의 API로 · 선택한 모델로 해설 생성</small></div></label>
+      <label class="mode-card"><input type="radio" name="aiMode" value="gemini"><div><b>Google Gemini</b><small>Google AI Studio에서 발급한 API 키 · gemini 모델</small></div></label>
+    </div>
+
+    <div class="provider-box" id="boxOpenRouter">
+      <div class="field"><label for="orKey">OpenRouter API 키</label><input type="password" id="orKey" autocomplete="off" placeholder="sk-or-..."><span class="saved-key" id="orKeySaved"></span></div>
+      <div class="field"><label for="orModel">모델 ID</label><input type="text" id="orModel" placeholder="openai/gpt-4o-mini"></div>
+    </div>
+    <div class="provider-box" id="boxGemini">
+      <div class="field"><label for="gmKey">Gemini API 키</label><input type="password" id="gmKey" autocomplete="off" placeholder="AIza..."><span class="saved-key" id="gmKeySaved"></span></div>
+      <div class="field"><label for="gmModel">모델 이름</label><input type="text" id="gmModel" placeholder="gemini-2.0-flash"></div>
+    </div>
+
+    <div class="modal-note">
+      🔒 입력한 키는 <b>이 브라우저의 localStorage에만</b> 저장되고 서버·저장소로 전송되지 않습니다. 해설 생성 시 선택한 제공자에게 <b>가정·계산 결과(facts)만</b> 전송하며 이름·연락처 같은 개인정보는 수집하지 않습니다. <button class="link" id="btnPreviewFacts">AI로 보내는 데이터 미리보기</button>
+      <pre id="factsPreview" class="facts-preview hidden"></pre>
+    </div>
+
+    <div class="modal-foot">
+      <span class="test-result" id="testResult"></span>
+      <div class="modal-btns">
+        <button class="btn ghost sm" id="btnTestConn">연결 테스트</button>
+        <button class="btn outline sm" id="btnCancelSettings">취소</button>
+        <button class="btn primary sm" id="btnSaveSettings">저장</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script src="js/engine.js"></script>
+<script src="js/templates.js"></script>
+<script src="js/providers.js"></script>
+<script src="js/agent.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
